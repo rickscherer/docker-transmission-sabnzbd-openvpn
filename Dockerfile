@@ -2,18 +2,18 @@
 #
 # Version 2.00
 
-FROM ubuntu:16.04
+FROM ubuntu:20.04
 MAINTAINER Rick Scherer
 
 # environment settings
 ARG DEBIAN_FRONTEND="noninteractive"
 ENV HOME="/config" \
-PYTHONIOENCODING=utf-8
+    PYTHONIOENCODING=utf-8
 
 VOLUME /downloads
 VOLUME /config
 
-RUN apt-get clean && apt-get update && apt-get install -y locales apt-utils
+RUN apt-get clean && apt-get update && apt-get install -y locales apt-utils pip
 ENV LANG en_US.UTF-8  
 ENV LANGUAGE en_US:en 
 
@@ -27,7 +27,8 @@ RUN locale-gen en_US.UTF-8 \
     && add-apt-repository -y ppa:jcfp/sab-addons \
     && apt-get update \
     && apt-get install -y transmission-cli transmission-common transmission-daemon \
-    && apt-get install -y sabnzbdplus par2-tbb python-sabyenc \
+    && apt-get install -y sabnzbdplus par2-tbb \
+    && pip3 install sabyenc \
     && apt-get install -y openvpn curl rar unrar zip unzip wget net-tools sudo \
     && curl -sLO https://github.com/Yelp/dumb-init/releases/download/v1.0.1/dumb-init_1.0.1_amd64.deb \
     && dpkg -i dumb-init_*.deb \
