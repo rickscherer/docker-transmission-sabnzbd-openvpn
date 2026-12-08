@@ -2,44 +2,40 @@
 #
 # Version 2.00
 
-FROM ubuntu:20.04
-MAINTAINER Rick Scherer
+FROM ubuntu:26.04
+LABEL maintainer="Rick Scherer"
 
 # environment settings
-ARG DEBIAN_FRONTEND="noninteractive"
+ARG TARGETARCH
+ARG DOCKERIZE_VERSION=v0.16.0
 ENV HOME="/config" \
     PYTHONIOENCODING=utf-8
 
 VOLUME /downloads
 VOLUME /config
 
-RUN apt-get clean && apt-get update && apt-get install -y locales apt-utils pip
-ENV LANG en_US.UTF-8  
-ENV LANGUAGE en_US:en 
+# Install the clients and their dependencies from the Ubuntu archive.
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        ca-certificates curl dumb-init iproute2 locales net-tools openvpn procps \
+        sabnzbdplus sudo transmission-cli transmission-daemon unrar unzip wget zip \
+    && locale-gen en_US.UTF-8 \
+    && rm -rf /var/lib/apt/lists/*
+ENV LANG=en_US.UTF-8 LANGUAGE=en_US:en
 
-# Update packages and install software
-RUN locale-gen en_US.UTF-8 \
-    && apt-get update \
-    && apt-get -y install software-properties-common \
-    && add-apt-repository multiverse \
-    && add-apt-repository ppa:transmissionbt/ppa \
-    && add-apt-repository ppa:jcfp/nobetas \
-    && add-apt-repository -y ppa:jcfp/sab-addons \
-    && apt-get update \
-    && apt-get install -y transmission-cli transmission-common transmission-daemon \
-    && apt-get install -y sabnzbdplus par2-tbb \
-    && pip3 install sabyenc \
-    && apt-get install -y openvpn curl rar unrar zip unzip wget net-tools sudo \
-    && curl -sLO https://github.com/Yelp/dumb-init/releases/download/v1.0.1/dumb-init_1.0.1_amd64.deb \
-    && dpkg -i dumb-init_*.deb \
-    && rm -rf dumb-init_*.deb \
-    && apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* \
-    && curl -L https://github.com/jwilder/dockerize/releases/download/v0.0.2/dockerize-linux-amd64-v0.0.2.tar.gz | tar -C /usr/local/bin -xzv \
-    && groupmod -g 1000 users \
+RUN arch="${TARGETARCH:-$(dpkg --print-architecture)}" \
+    && archive="dockerize-linux-${arch}-${DOCKERIZE_VERSION}.tar.gz" \
+    && release="https://github.com/jwilder/dockerize/releases/download/${DOCKERIZE_VERSION}" \
+    && cd /tmp \
+    && curl -fsSLO "${release}/${archive}" \
+    && curl -fsSLO "${release}/checksums.txt" \
+    && awk -v archive="$archive" '$2 == archive || $2 == "*" archive' checksums.txt > dockerize.sha256 \
+    && sha256sum -c dockerize.sha256 \
+    && tar -xzf "$archive" -C /usr/local/bin \
+    && rm "$archive" checksums.txt dockerize.sha256 \
     && useradd -u 911 -U -d /config -s /bin/false abc \
-    && usermod -G users abc \
-    && printf "USER=root\nHOST=0.0.0.0\nPORT=8081\nCONFIG=/config/sabnzbd-home\n" > /etc/default/sabnzbdplus \
-    && /etc/init.d/sabnzbdplus start
+    && { getent group 1000 >/dev/null || groupmod -g 1000 users; } \
+    && usermod -aG 1000 abc
 
 ADD openvpn/ /etc/openvpn/
 ADD transmission/ /etc/transmission/

@@ -22,8 +22,15 @@ fi
 . /etc/transmission/userSetup.sh
 
 echo "STARTING TRANSMISSION AND SABNZBD"
+if [ "$RUN_AS" != root ] && [ -e /config/sabnzbd-home ]; then
+    chown -R "$RUN_AS:$RUN_AS" /config/sabnzbd-home || exit 1
+fi
+
+start-stop-daemon --start --background --make-pidfile --pidfile /run/sabnzbdplus.pid \
+    --chuid "$RUN_AS" --startas /usr/bin/sabnzbdplus -- \
+    --config-file /config/sabnzbd-home --server 0.0.0.0:8081 --browser 0 || exit 1
+
 exec sudo -u ${RUN_AS} /usr/bin/transmission-daemon -g ${TRANSMISSION_HOME} --logfile ${TRANSMISSION_HOME}/transmission.log &
-exec sudo -u ${RUN_AS} /etc/init.d/sabnzbdplus start &
 
 if [ "$OPENVPN_PROVIDER" = "PIA" ]
 then

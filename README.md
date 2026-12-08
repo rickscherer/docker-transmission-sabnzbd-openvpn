@@ -1,5 +1,15 @@
 # Transmission with WebUI, SABnzbd and OpenVPN
 Docker container which runs Transmission torrent client with WebUI and SABnzbd while connecting to OpenVPN.
+
+The Dockerfile uses Ubuntu 26.04 LTS and installs SABnzbd 4.5.4, OpenVPN 2.7.0,
+and Transmission 4.1.1 from Ubuntu's package archive. Package revisions can
+change as Ubuntu publishes updates. The image named in `docker-compose.yml`
+is the published image. To use these source changes with Compose, point the
+service at an image built from this Dockerfile.
+
+Some bundled VPN profiles predate OpenVPN 2.7. If your profile fails to connect,
+use a current OpenVPN profile from your provider. The custom profile mount is
+described below.
 It bundles certificates and configurations for the following VPN providers:
 
 | Provider Name                | Config Value |
